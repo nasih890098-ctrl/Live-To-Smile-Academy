@@ -3,7 +3,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Photo framing: if a frame would crop more than 15% of a photo, show the whole photo
-  const photos = all('main img').filter(i => !i.closest('.brand,.team-intro-stamp,.hero-float,#lightbox,.hero-show'));
+  const photos = all('main img').filter(i => !i.closest('.brand,.team-intro-stamp,.hero-float,#lightbox,.hero-show,.service-photo-banner'));
   const fit = img => {
     const w = img.clientWidth, h = img.clientHeight;
     if (!img.naturalWidth || !w || !h) return;
@@ -32,7 +32,7 @@
 
   const header = document.querySelector('.site-header');
   addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 20), { passive: true });
-  if (calm || !('IntersectionObserver' in window)) return;
+  if (calm) return;
   document.documentElement.classList.add('fx-on');
 
   // Headline words rise one by one
@@ -49,30 +49,48 @@
   });
   all('main h1').forEach(split);
 
-  const seen = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in'); seen.unobserve(e.target);
-    // hand transitions back to hover effects once the entrance is done
-    setTimeout(() => e.target.classList.remove('anim', 'in'), 1600);
-  }), { rootMargin: '0px 0px -40px' });
-  all('main h2,main section p,.pillar-card,.service-row,.about-pillars>div,.audience-grid>div,.contact-detail,.leader-card,.timeline-list article,.foundation-timeline-items article,.academy-level-card,.foundation-v6-program,.service-extra-grid article,.contact-route-links a,.stories-more-links a,.foundation-areas span,.contact-form label')
-    .forEach(el => {
-      el.classList.add('anim');
-      el.style.setProperty('--d', `${[...el.parentElement.children].indexOf(el) % 6 * 90}ms`);
-      seen.observe(el);
-    });
+  const items = all('main h2,main section p,.pillar-card,.service-row,.about-pillars>div,.audience-grid>div,.contact-detail,.leader-card,.timeline-list article,.foundation-timeline-items article,.academy-level-card,.foundation-v6-program,.service-extra-grid article,.contact-route-links a,.stories-more-links a,.foundation-areas span,.contact-form label');
+  const photosIn = all('.hero-main-photo,.home-academy-image,.home-community-image,.about-portrait,.motivation-image,.counselling-quiet-image,.foundation-v6-photo,.foundation-v6-image,.stories-hero-art,.service-photo-banner>img');
+  photosIn.forEach(el => el.classList.add('wipe'));
 
-  // Photo frames wipe open. The parent is watched because a fully clipped box never "intersects".
-  const wipes = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.querySelectorAll(':scope>.wipe').forEach(w => {
-      w.classList.add('in');
-      setTimeout(() => w.classList.remove('wipe', 'in'), 1300);
+  // On screen at load: play right away. Below the fold: progress is tied to scroll position.
+  let below = [];
+  [...items, ...photosIn].forEach(el => {
+    const col = [...el.parentElement.children].indexOf(el) % 4;
+    if (el.getBoundingClientRect().top < innerHeight) {
+      el.style.setProperty('--d', `${col * 70}ms`);
+      el.classList.add('enter');
+      el.addEventListener('animationend', e => { if (e.target === el) el.classList.remove('enter', 'wipe'); });
+    } else below.push({ el, col, wipe: el.classList.contains('wipe') });
+  });
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    below.forEach(({ el, col, wipe }) => {
+      const top = el.getBoundingClientRect().top;
+      let p = (innerHeight - top - col * 30) / (innerHeight * 0.28);
+      p = Math.min(1, Math.max(0, p, 1 - left / 200));
+      if (wipe) el.style.clipPath = p < 1 ? `inset(0 0 ${(1 - p) * 100}% 0)` : '';
+      else {
+        el.style.opacity = p < 1 ? p : '';
+        el.style.translate = p < 1 ? `0 ${(1 - p) * 40}px` : '';
+      }
     });
-    wipes.unobserve(e.target);
-  }));
-  all('.hero-main-photo,.home-academy-image,.home-community-image,.about-portrait,.motivation-image,.counselling-quiet-image,.foundation-v6-photo,.foundation-v6-image,.stories-hero-art')
-    .forEach(el => { el.classList.add('wipe'); wipes.observe(el.parentElement); });
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  addEventListener('load', queue);
+  // keyboard users must never land on faded content
+  addEventListener('focusin', e => {
+    below = below.filter(({ el }) => {
+      if (!el.contains(e.target)) return true;
+      el.style.opacity = el.style.translate = el.style.clipPath = '';
+      return false;
+    });
+  });
+  paint();
 
   if (!matchMedia('(pointer: fine)').matches) return;
   all('.pillar-card,.leader-card,.academy-level-card,.contact-detail,.service-extra-grid article').forEach(el => {
@@ -93,3 +111,4 @@
     });
   });
 })();
+document.documentElement.classList.remove('boot');
