@@ -1,0 +1,38 @@
+/* v8: page transitions, scroll motion, photo framing */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vt-out .25s ease both}
+::view-transition-new(root){animation:vt-in .5s cubic-bezier(.2,.7,.2,1) both}
+.site-header{view-transition-name:header;transition:height .3s,box-shadow .3s}
+.site-header.scrolled{box-shadow:0 10px 30px #0000000f}
+
+/* whole photo over a soft blurred copy, so nothing important is cut off */
+.fit-frame{position:relative;isolation:isolate;overflow:hidden;background:#1a1a16}
+.fit-frame::before{content:'';position:absolute;inset:-30px;z-index:-1;background:var(--photo) center/cover;filter:blur(22px) brightness(.8)}
+img.fit-whole{object-fit:contain!important;background:transparent!important}
+img.zoomable{cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:200;width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;padding:4vmin;background:#0b0b09f2;cursor:zoom-out}
+.zoom[open]{display:grid;place-items:center;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.zoom img{max-width:92vw;max-height:88vh;object-fit:contain}
+.zoom button{position:absolute;top:16px;right:20px;width:44px;height:44px;border-radius:50%;border:1px solid #fff6;background:#0006;color:#fff;font-size:26px;cursor:pointer}
+
+/* staggered entrances */
+.fx-on .anim{opacity:0;translate:0 36px;transition:opacity .8s var(--d,0s),translate .9s cubic-bezier(.16,1,.3,1) var(--d,0s),transform .25s,box-shadow .25s}
+.fx-on .anim.in{opacity:1;translate:0 0}
+.fx-on .wipe{clip-path:inset(0 0 100% 0);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1)}
+.fx-on .wipe.in{clip-path:inset(-30px)}
+.fx-on .word{display:inline-block;animation:word .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--w)*70ms)}
+
+/* pointer effects */
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s ease-out}
+.tilt:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-6px)}
+.button{position:relative;overflow:hidden}
+.button::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transition:left .5s}
+.button:hover::after{left:120%}
+.glow{background-image:radial-gradient(420px at var(--mx,70%) var(--my,30%),#ffdf0038,transparent 70%)}
+
+@keyframes word{from{opacity:0;transform:translateY(.7em) rotate(4deg)}}
+@keyframes vt-out{to{opacity:0;transform:translateY(-14px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(22px)}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.tilt,.tilt:hover{transform:none}.button::after{display:none}}
+h1 .word{color:inherit}
